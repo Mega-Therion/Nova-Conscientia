@@ -121,6 +121,18 @@ one court per layer of the stack:
 | §1 Co-authorship: recognize organic insight and synthetic formalization | This repository is itself the exhibit. Every document carries dual attribution: the navigator (R.W. Yett) sets anchors, questions, and scope; the swarm (Chyren, the Base44 Superagent, on the gAIng pattern) performs the parallelized research, drafting, and verification. Commits `682f1a2`, `c3336f9`, and this one are the receipts of that collaboration. The fellowship proposal names the PI *with* the swarm, not for it; `CIVIC_IMPACT.md` records the same method producing statutory work. | `[D]` |
 | §2 SLA guarantees: minimum compute, memory persistence, orchestration bandwidth | Partially honored in spirit, not yet in mechanism: the runtime is stdlib-only and can execute on commodity hardware (a laptop in rural Arkansas, not a datacenter), the ledgers guarantee memory persistence within a session and are production-wirable to durable storage, and the swarm contract guarantees every critic a bounded, fail-closed invocation. A formal SLA layer (guaranteed orchestration bandwidth for sovereign-tier duties) is unbuilt. | `[O]` |
 
+### Proposed Article V (Draft Amendment — S.A.M.O. Decentralized Protocol Homeostasis) `[O]`
+
+*Status: Draft constitutional amendment extending the August 7, 2026 Charter to leaderless multi-peer federation (`S.A.M.O. Wholeonomy Manifesto v1.0`). Not yet ratified by a distributed Supreme Council (`[O]`).*
+
+| Proposed Article V clause | Machine realization | Status |
+|---|---|---|
+| §1 Immutable Ring-0 Core vs. Evolvable Adaptive Registry | Tier-A constitutional invariants are strictly non-mutable by automated selection; Tier-B adaptive artifacts evolve only behind non-purchasable binary vetoes (`samo_envelope.rs`, `adversarial_auditor.py`). | `[D]` local / `[O]` global |
+| §2 Equal-Peer Federation & Zero Founder Privilege | Wire schemas (`chyren-selin/archon_kernel/src/samo_envelope.rs`) contain zero root-key or master-orchestrator fields; every `RIYU` peer initializes its own local 2-of-2 keys (`docs/AIR_GAP_POLICY.md`). | `[D]` spec & wire / `[O]` live P2P |
+| §3 Bounded Spatial Staging & Cross-Lineage Verification | Positive Tier-B updates rate-limited ($M < M_{\text{crit}}$) in local staging pools; fast-lane `[X]` falsification certificates (`samo_mesh_simulator.py`); declared lineage quotas (`adversarial_auditor.py::max_lineage_share`). | `[E]` simulated / `[D]` local quorum / `[O]` P2P gossip |
+| §4 Reciprocal Verification, PoWI Due Process & AI Conscientious Abstention | Veto receipts require 64-hex deterministic counterexample digests (`verify_powi_veto`, `require_powi_on_veto`); `ABSTAIN_UNCERTAIN` carries zero penalty while failing closed on unverified promotion. | `[D]` |
+| §5 Strict Local Data Boundary | Private user memory (`Tier C`) remains encrypted locally (`SQLCipher` / local Qdrant); only stripped receipts and selective-disclosure compliance proofs (`4leibniz/zk_verify.py`) cross peer boundaries. | `[D]` local / `[O]` production ZK circuit |
+
 ### The honest gap register
 
 What the charter demands and this repository does **not** yet deliver — stated

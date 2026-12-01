@@ -38,6 +38,7 @@ from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence, Tupl
 #: Verdict constants for a single auditor's finding.
 APPROVE = "APPROVE"
 REJECT = "REJECT"
+ABSTAIN_UNCERTAIN = "ABSTAIN_UNCERTAIN"
 
 
 def _stable_json(obj: Any) -> str:
@@ -71,6 +72,8 @@ class Audit:
     fatal: bool = False
     findings: Tuple[str, ...] = ()
     reason: str = ""
+    model_lineage: Optional[str] = None
+    powi_digest: str = ""
 
     def receipt_hexdigest(self, proposal: Dict[str, Any]) -> str:
         """Deterministic SHA-256 receipt over (proposal identity, finding)."""
@@ -208,6 +211,7 @@ class CriticAuditor:
 
     critic: Callable[[Dict[str, Any], Dict[str, Any]], Any]
     auditor_id: str = "critic-auditor"
+    model_lineage: Optional[str] = None
 
     def audit(self, proposal: Dict[str, Any], context: Dict[str, Any]) -> Audit:
         """Run the critic under a fail-closed output contract."""
@@ -216,17 +220,25 @@ class CriticAuditor:
             if not isinstance(raw, dict):
                 raise TypeError(f"critic returned {type(raw).__name__}, expected dict")
             verdict = raw.get("verdict")
-            if verdict not in (APPROVE, REJECT):
-                raise TypeError(f"critic verdict {verdict!r} not in ({APPROVE!r}, {REJECT!r})")
+            if verdict not in (APPROVE, REJECT, ABSTAIN_UNCERTAIN):
+                raise TypeError(
+                    f"critic verdict {verdict!r} not in ({APPROVE!r}, {REJECT!r}, {ABSTAIN_UNCERTAIN!r})"
+                )
             reason = raw.get("reason", "")
             if not isinstance(reason, str):
                 raise TypeError("critic reason must be a string")
-            fatal = bool(raw.get("fatal", verdict == REJECT))
+            fatal = False if verdict == ABSTAIN_UNCERTAIN else bool(raw.get("fatal", verdict == REJECT))
+            powi_digest = str(raw.get("powi_digest", "") or "")
+            lineage = raw.get("model_lineage", self.model_lineage)
         except Exception as exc:  # noqa: BLE001 - fail closed on any critic failure
             return Audit(self.auditor_id, REJECT, fatal=True,
                          findings=(f"critic failure: {type(exc).__name__}: {exc}",),
-                         reason="critic did not produce a well-formed verdict")
-        return Audit(self.auditor_id, verdict, fatal=fatal, reason=reason)
+                         reason="critic did not produce a well-formed verdict",
+                         model_lineage=self.model_lineage)
+        return Audit(
+            self.auditor_id, verdict, fatal=fatal, reason=reason,
+            model_lineage=lineage, powi_digest=powi_digest,
+        )
 
 
 @dataclass(frozen=True)
@@ -278,6 +290,8 @@ class AdversarialConsensus:
     auditors: Sequence[Auditor]
     quorum: int = 2
     receipts: List[ConsensusReceipt] = field(default_factory=list)
+    max_lineage_share: Optional[float] = None
+    require_powi_on_veto: bool = False
 
     def __post_init__(self) -> None:
         """Validate the configuration; fail closed on a misconfigured engine.
@@ -319,7 +333,7 @@ class AdversarialConsensus:
                         f"auditor {auditor.auditor_id!r} returned "
                         f"{type(finding).__name__}, expected Audit"
                     )
-                if finding.verdict not in (APPROVE, REJECT):
+                if finding.verdict not in (APPROVE, REJECT, ABSTAIN_UNCERTAIN):
                     raise TypeError(
                         f"auditor {auditor.auditor_id!r} returned malformed verdict "
                         f"{finding.verdict!r}"
@@ -334,8 +348,25 @@ class AdversarialConsensus:
 
         approvals = sum(1 for v in verdicts if v.verdict == APPROVE)
         rejections = sum(1 for v in verdicts if v.verdict == REJECT)
-        vetoes = sum(1 for v in verdicts if v.verdict == REJECT and v.fatal)
-        admitted = approvals >= self.quorum and vetoes == 0 and rejections == 0
+        if self.require_powi_on_veto:
+            vetoes = sum(
+                1 for v in verdicts
+                if v.verdict == REJECT and v.fatal and (len(v.powi_digest) == 64 or bool(v.findings))
+            )
+        else:
+            vetoes = sum(1 for v in verdicts if v.verdict == REJECT and v.fatal)
+
+        lineage_ok = True
+        if self.max_lineage_share is not None and approvals > 0:
+            counts: Dict[str, int] = {}
+            for v in verdicts:
+                if v.verdict == APPROVE:
+                    lin = v.model_lineage or v.auditor_id
+                    counts[lin] = counts.get(lin, 0) + 1
+            if max(counts.values()) / approvals > self.max_lineage_share + 1e-9:
+                lineage_ok = False
+
+        admitted = approvals >= self.quorum and vetoes == 0 and rejections == 0 and lineage_ok
         receipt = ConsensusReceipt(
             proposal_digest=proposal_digest(proposal),
             admitted=admitted,
