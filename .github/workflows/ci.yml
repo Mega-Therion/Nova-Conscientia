@@ -36,7 +36,7 @@ jobs:
       - name: Build native clipping gate
         run: |
           cargo test --manifest-path native/clipping_gate/Cargo.toml
-          cd native/clipping_gate && maturin build --release --out ../../dist
+          (cd native/clipping_gate && maturin build --release --out ../../dist)
           python -m pip install --force-reinstall dist/*.whl
 
       - name: Syntax check (every tracked .py file)
