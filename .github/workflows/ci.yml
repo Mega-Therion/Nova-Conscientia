@@ -28,16 +28,31 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install maturin
+        run: python -m pip install maturin
+
+      - name: Build native clipping gate
+        run: |
+          cargo test --manifest-path native/clipping_gate/Cargo.toml
+          (cd native/clipping_gate && maturin build --release --out ../../dist)
+          python -m pip install --force-reinstall dist/*.whl
+
       - name: Syntax check (every tracked .py file)
         run: git ls-files -z '*.py' | xargs -0 python -m py_compile
 
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+        env:
+          NOVA_REQUIRE_NATIVE: "true"
 
       - name: Contingent Box compile gate
         run: python verification/ast_invariant_validation.py
 
-      - name: Benchmark receipt reproduces
+      - name: Benchmark receipt reproduces (Python reference path)
+        env:
+          NOVA_DISABLE_NATIVE: "true"
         run: |
           python benchmarks/run_benchmark.py --json "$RUNNER_TEMP/receipt.json"
           python - "$RUNNER_TEMP/receipt.json" benchmarks/results/benchmark_receipt.json <<'PY'
@@ -52,3 +67,14 @@ jobs:
                        "and commit the result if the change is intended.")
           print("benchmark receipt reproduces (environment block excluded)")
           PY
+      - name: Record native artifact SHA-256
+        run: sha256sum dist/*.whl native/clipping_gate/target/release/libnova_conscientia_native.so > dist/SHA256SUMS
+      - name: Archive native EMC artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-conscientia-native-${{ github.sha }}
+          path: |
+            dist/*
+            native/clipping_gate/target/release/libnova_conscientia_native.so
+          if-no-files-found: error
+          retention-days: 30

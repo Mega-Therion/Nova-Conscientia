@@ -1,0 +1,17 @@
+[package]
+name = "nova-conscientia-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "nova_conscientia_native"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+extension-module = ["pyo3/extension-module"]
+
+[dependencies]
+pyo3 = "0.23"
+
+[dev-dependencies]
