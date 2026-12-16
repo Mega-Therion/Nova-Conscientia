@@ -51,9 +51,9 @@ jobs:
         run: python verification/ast_invariant_validation.py
 
       - name: Benchmark receipt reproduces (Python reference path)
-        run: |
         env:
           NOVA_DISABLE_NATIVE: "true"
+        run: |
           python benchmarks/run_benchmark.py --json "$RUNNER_TEMP/receipt.json"
           python - "$RUNNER_TEMP/receipt.json" benchmarks/results/benchmark_receipt.json <<'PY'
           import json, sys
