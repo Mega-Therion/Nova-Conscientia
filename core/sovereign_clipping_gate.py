@@ -275,12 +275,9 @@ class SovereignClippingGate:
         input yields a REJECT decision and the original state unchanged.
         """
         if _native_evaluate_gate is not None:
-            try:
-                clipped, verdict, sim, sim_out, angle_in, dissipated = _native_evaluate_gate(
-                    list(state), self.anchor, self.threshold
-                )
-            except Exception as exc:
-                raise RuntimeError(f"native sovereign clipping gate failed: {exc}") from exc
+            clipped, verdict, sim, sim_out, angle_in, dissipated = _native_evaluate_gate(
+                list(state), self.anchor, self.threshold
+            )
             if verdict == "PASS":
                 reason = "state within acceptance cone"
             elif verdict == "REJECT" and _norm(state) == 0.0:
