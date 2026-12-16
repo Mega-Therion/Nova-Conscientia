@@ -35,6 +35,12 @@ import hashlib
 import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
+import os
+
+try:
+    from nova_conscientia_native import evaluate_gate as _native_evaluate_gate
+except ImportError:
+    _native_evaluate_gate = None
 
 # ---------------------------------------------------------------------------
 # Constants (all registered in PROVENANCE below; see module docstring).
@@ -268,6 +274,40 @@ class SovereignClippingGate:
         method never raises on well-formed non-degenerate input; degenerate
         input yields a REJECT decision and the original state unchanged.
         """
+        if _native_evaluate_gate is not None:
+            try:
+                clipped, verdict, sim, sim_out, angle_in, dissipated = _native_evaluate_gate(
+                    list(state), self.anchor, self.threshold
+                )
+            except Exception as exc:
+                raise RuntimeError(f"native sovereign clipping gate failed: {exc}") from exc
+            if verdict == "PASS":
+                reason = "state within acceptance cone"
+            elif verdict == "REJECT" and _norm(state) == 0.0:
+                reason = "degenerate (zero) state vector; gate fails closed"
+            elif verdict == "REJECT":
+                reason = (
+                    "state at >= 90 degrees from the task anchor; "
+                    f"entire state ({_norm(state):.6g}) counted as hallucinated"
+                )
+            else:
+                reason = (
+                    f"state clipped to acceptance cone at "
+                    f"{math.degrees(self.max_angle):.3f} deg "
+                    f"(cosine {self.threshold}); hallucinated component dissipated"
+                )
+            return clipped, GateDecision(
+                verdict=verdict,
+                similarity_in=sim,
+                similarity_out=sim_out,
+                angle_in_deg=angle_in,
+                dissipated_norm=dissipated,
+                reason=reason,
+            )
+        if os.environ.get("NOVA_REQUIRE_NATIVE", "false").lower() == "true":
+            raise RuntimeError(
+                "NOVA_REQUIRE_NATIVE is set but nova_conscientia_native is unavailable"
+            )
         sim = cosine_similarity(state, self.anchor)
         if sim >= self.threshold:
             angle = math.degrees(math.acos(min(1.0, max(-1.0, sim))))
