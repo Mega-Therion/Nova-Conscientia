@@ -274,7 +274,7 @@ class SovereignClippingGate:
         method never raises on well-formed non-degenerate input; degenerate
         input yields a REJECT decision and the original state unchanged.
         """
-        if _native_evaluate_gate is not None:
+        if _native_evaluate_gate is not None and os.environ.get("NOVA_DISABLE_NATIVE", "false").lower() != "true":
             clipped, verdict, sim, sim_out, angle_in, dissipated = _native_evaluate_gate(
                 list(state), self.anchor, self.threshold
             )
