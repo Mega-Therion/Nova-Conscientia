@@ -33,10 +33,13 @@ class TestNativeClippingGateParity(unittest.TestCase):
             gate = gate_module.SovereignClippingGate(anchor)
             native_result = gate.evaluate(state)
             gate_module._native_evaluate_gate = None
+            required = os.environ.pop("NOVA_REQUIRE_NATIVE", None)
             try:
                 python_result = gate.evaluate(state)
             finally:
                 gate_module._native_evaluate_gate = native
+                if required is not None:
+                    os.environ["NOVA_REQUIRE_NATIVE"] = required
             native_state, native_decision = native_result
             python_state, python_decision = python_result
             self.assertEqual(native_decision.verdict, python_decision.verdict)
