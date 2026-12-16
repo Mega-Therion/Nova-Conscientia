@@ -67,3 +67,14 @@ jobs:
                        "and commit the result if the change is intended.")
           print("benchmark receipt reproduces (environment block excluded)")
           PY
+      - name: Record native artifact SHA-256
+        run: sha256sum dist/*.whl native/clipping_gate/target/release/libnova_conscientia_native.so > dist/SHA256SUMS
+      - name: Archive native EMC artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-conscientia-native-${{ github.sha }}
+          path: |
+            dist/*
+            native/clipping_gate/target/release/libnova_conscientia_native.so
+          if-no-files-found: error
+          retention-days: 30
