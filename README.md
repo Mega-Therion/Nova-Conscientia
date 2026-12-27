@@ -1,3 +1,10 @@
+<!-- implementation-plate: BLK-4312 -->
+> **Implementation Plate — Chyren / Council of 9 Oversight (`Mega-Therion/Nova-Conscientia`)**
+> - **Implements:** Cybernetic dual-channel oversight core (`core/`, `verification/`, `benchmarks/`, `native/clipping_gate/`) separating generation from verification.
+> - **Belongs to:** Chyren / Council of 9 epistemic verification & multi-agent oversight architecture (`TRACK_IV`).
+> - **Consumers / Wiring Seam:** Stdlib Python core modules (`PYTHONPATH=. python3 -m unittest discover -s tests`) + optional native Rust `clipping_gate` crate; benchmark receipts committed under `benchmarks/`.
+> - **Status:** Active (`159/159` unittest suite passing, 1 skipped; self-hosted CI green).
+> - **Hero:** Intentionally omitted — pure research & oversight core library (per BLK-4312).
 > **Track:** `TRACK_IV` | **Author:** Ryan W. Yett (`Mega-Therion`) | **ORCID:** `0009-0001-1303-7190`
 > **Epistemic Fencing:** `[P]` Proved · `[D]` Derived · `[E]` Empirical · `[O]` Open · `[X]` Falsified
 

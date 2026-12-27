@@ -24,6 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Guard against GitHub-hosted runners ($0 billing protection)
+        run: |
+          if grep -rnE 'runs-on:\s*(ubuntu-|macos-|windows-)' .github/workflows/; then
+            echo "ERROR: Hosted runner label detected" >&2
+            exit 1
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
